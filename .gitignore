@@ -1,3 +1,7 @@
 /spark-warehouse/
 /sparkSQLDemo.ipynb
+.idea/
+*.iml
+copilot.data.migration.agent/
+/DockerSetup/*
 *Demo*
