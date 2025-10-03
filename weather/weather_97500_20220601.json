@@ -1,0 +1,9 @@
+{
+  "zipCode": "97600",
+  "timestamp": "2022-06-01T14:15:00",
+  "weather": {
+    "id": 313,
+    "main": "Drizzle",
+    "description": "shower rain and drizzle"
+  }
+}

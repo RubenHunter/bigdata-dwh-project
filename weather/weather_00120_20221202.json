@@ -1,0 +1,9 @@
+{
+  "zipCode": "00120",
+  "timestamp": "2022-12-02T14:30:00",
+  "weather": {
+    "id": 311,
+    "main": "Drizzle",
+    "description": "heavy intensity drizzle rain"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "zipCode": "JE3",
+  "timestamp": "2022-08-15T00:00:01",
+  "weather": {
+    "id": null,
+    "main": "Onbekend",
+    "description": "Onbekend"
+  }
+}

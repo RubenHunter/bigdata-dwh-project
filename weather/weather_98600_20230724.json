@@ -1,0 +1,9 @@
+{
+  "zipCode": "98600",
+  "timestamp": "2023-05-23T20:10:00",
+  "weather": {
+    "id": 531,
+    "main": "Rain",
+    "description": "ragged shower rain"
+  }
+}

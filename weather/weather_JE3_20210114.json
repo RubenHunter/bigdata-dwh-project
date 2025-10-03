@@ -1,0 +1,9 @@
+{
+  "zipCode": "JE3",
+  "timestamp": "2021-01-04T14:05:00",
+  "weather": {
+    "id": 511,
+    "main": "Rain",
+    "description": "freezing rain"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "zipCode": "00120",
+  "timestamp": "2023-08-05T03:20:00",
+  "weather": {
+    "id": 800,
+    "main": "Clear",
+    "description": "clear sky"
+  }
+}

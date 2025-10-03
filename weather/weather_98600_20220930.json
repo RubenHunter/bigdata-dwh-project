@@ -1,0 +1,9 @@
+{
+  "zipCode": "98600",
+  "timestamp": "2022-09-30T06:30:00",
+  "weather": {
+    "id": null,
+    "main": "Onbekend",
+    "description": "onbekend"
+  }
+}

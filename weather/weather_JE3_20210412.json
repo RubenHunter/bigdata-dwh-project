@@ -1,0 +1,9 @@
+{
+  "zipCode": "JE3",
+  "timestamp": "2021-04-12T10:55:00",
+  "weather": {
+    "id": 802,
+    "main": "Clouds",
+    "description": "scattered clouds: 25-50%"
+  }
+}
