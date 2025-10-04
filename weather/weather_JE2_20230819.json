@@ -1,0 +1,9 @@
+{
+  "zipCode": "JE2",
+  "timestamp": "2023-08-19T05:45:00",
+  "weather": {
+    "id": 502,
+    "main": "Rain",
+    "description": "heavy intensity rain"
+  }
+}

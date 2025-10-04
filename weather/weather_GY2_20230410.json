@@ -1,0 +1,9 @@
+{
+  "zipCode": "GY2",
+  "timestamp": "2023-04-10T10:15:00",
+  "weather": {
+    "id": 741,
+    "main": "Fog",
+    "description": "fog"
+  }
+}

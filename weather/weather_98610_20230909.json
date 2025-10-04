@@ -1,0 +1,9 @@
+{
+  "zipCode": "98610",
+  "timestamp": "2023-09-09T09:30:00",
+  "weather": {
+    "id": 201,
+    "main": "Thunderstorm",
+    "description": "thunderstorm with rain"
+  }
+}

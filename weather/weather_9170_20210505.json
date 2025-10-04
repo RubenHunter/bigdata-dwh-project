@@ -1,0 +1,9 @@
+{
+  "zipCode": "9170",
+  "timestamp": "2021-05-05T19:15:00",
+  "weather": {
+    "id": 200,
+    "main": "Thunderstorm",
+    "description": "thunderstorm with light rain"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "zipCode": "JE1",
+  "timestamp": "2021-04-21T00:15:00",
+  "weather": {
+    "id": 321,
+    "main": "Drizzle",
+    "description": "shower drizzle"
+  }
+}

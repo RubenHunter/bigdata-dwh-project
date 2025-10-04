@@ -1,0 +1,9 @@
+{
+  "zipCode": "9170",
+  "timestamp": "2021-07-13T21:15:00",
+  "weather": {
+    "id": 804,
+    "main": "Clouds",
+    "description": "overcast clouds: 85-100%"
+  }
+}

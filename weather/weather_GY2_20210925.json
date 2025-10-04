@@ -1,0 +1,9 @@
+{
+  "zipCode": "GY2",
+  "timestamp": "2023-07-02T22:00:00",
+  "weather": {
+    "id": 803,
+    "main": "Clouds",
+    "description": "broken clouds: 51-84%"
+  }
+}

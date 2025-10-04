@@ -1,0 +1,9 @@
+{
+  "zipCode": "98620",
+  "timestamp": "2021-05-02T04:30:00",
+  "weather": {
+    "id": 801,
+    "main": "Clouds",
+    "description": "few clouds: 11-25%"
+  }
+}

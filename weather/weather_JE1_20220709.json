@@ -1,0 +1,9 @@
+{
+  "zipCode": "JE1",
+  "timestamp": "2021-07-09T18:45:00",
+  "weather": {
+    "id": 522,
+    "main": "Rain",
+    "description": "heavy intensity shower rain"
+  }
+}

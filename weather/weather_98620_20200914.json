@@ -1,0 +1,9 @@
+{
+  "zipCode": "98620",
+  "timestamp": "2020-09-14T23:15:00",
+  "weather": {
+    "id": null,
+    "main": "Onbekend",
+    "description": "Onbekend"
+  }
+}
