@@ -24,25 +24,32 @@
 
 ### DimDate
 
-| Column     | Source                                    | SCD Type |
-|------------|-------------------------------------------|----------|
-| DateSurKey | row_number() OVER (ORDER BY Date)         | 1        |
-| DateKey    | Afgeleid: `date_format(Date, 'yyyyMMdd')` | 1        |
-| Date       | Date                                      | 1        |
-| Year       | year(Date)                                | 1        |
-| Month      | month(Date)                               | 1        |
-| Day        | dayofmonth(Date)                          | 1        |
+| Column               | Source (from Date)                                | SCD Type |
+|----------------------|---------------------------------------------------|----------|
+| DateSurKey           | `row_number() OVER (ORDER BY Date)`               | 1        |
+| DateId               | `date_format(Date, 'yyyyMMdd')`                   | 1        |
+| calenderDate         | `Date`                                            | 1        |
+| CalenderYear         | `year(Date)`                                      | 1        |
+| CalenderMonth        | `month(Date)`                                     | 1        |
+| MonthOfYear          | `month(Date)`                                     | 1        |
+| CalenderDay          | `dayofmonth(Date)`                                | 1        |
+| DayOfWeek            | `dayofweek(Date)`                                 | 1        |
+| DayOfWeekStartMonday | `dayofweek(Date)`                                 | 1        |
+| IsWeekDay            | `case when dayofweek(Date) < 6 then 1 else 0 end` | 1        |
+| DayOfMonth           | `dayofmonth(Date)`                                | 1        |
+| IsLastDayOfMonth     | `last_day(Date) = Date`                           | 1        |
+| DayOfYear            | `dayofyear(Date)`                                 | 1        |
+| WeekOfYearIso        | `weekofyear(Date)`                                | 1        |
+| QuarterOfYear        | `quarter(Date)`                                   | 1        |
 
 ---
 
 ### DimRain
 
-| Column       | Source                            | SCD Type |
-|--------------|-----------------------------------|----------|
-| RainSurKey   | Surrogaatsleutel (Delta identity) | 1        |
-| RainId       | 1, 2, 3                           | 1        |
-| Category     | "Rain", "No Rain", "Unknown"      | 1        |
-| WeatherCodes | "200-699", "others", "null"       | 1        |
+| Column     | Source                             | SCD Type |
+|------------|------------------------------------|----------|
+| RainSurKey | Surrogaatsleutel (Delta identity)  | 1        |
+| Category   | Weather API/table (`weather.type`) | 1        |
 
 ---
 
@@ -51,11 +58,7 @@
 | Column       | Source                            | SCD Type |
 |--------------|-----------------------------------|----------|
 | SeasonSurKey | Surrogaatsleutel (Delta identity) | 1        |
-| SeasonId     | 1-8                               | 1        |
-| SeasonName   | Spring, summer, fall, winter      | 1        |
-| Hemisphere   | Northern, Southern                | 1        |
-| StartMonth   | Handmatig gedefinieerde mapping   | 1        |
-| EndMonth     | Handmatig gedefinieerde mapping   | 1        |
+| Name         | Spring, summer, fall, winter      | 1        |
 
 ---
 
