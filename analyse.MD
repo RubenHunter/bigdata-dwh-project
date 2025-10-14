@@ -2,7 +2,7 @@
 
 ## ERD (stermodel)
 
-![ERD](./images/ERD.jpg)
+![ERD](images/ERD_V2.jpg)
 
 ## Analyse – lendert (S1)
 
