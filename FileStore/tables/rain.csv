@@ -1,4 +1,4 @@
-rainId, category
-1, Rain
-2, No rain,
-3, Unknown
+category
+Rain
+No rain,
+Unknown
