@@ -1,0 +1,175 @@
+### CSV laden in neo4j
+#### Constraints
+`CREATE CONSTRAINT hunter_id IF NOT EXISTS FOR (h:Hunter) REQUIRE h.id IS UNIQUE;
+CREATE CONSTRAINT treasure_id IF NOT EXISTS FOR (t:Treasure) REQUIRE t.id IS UNIQUE;
+CREATE CONSTRAINT city_id IF NOT EXISTS FOR (c:City) REQUIRE c.id IS UNIQUE;`
+
+#### Cities
+`
+LOAD CSV WITH HEADERS FROM 'file:///cities.csv' AS row
+CALL {
+    WITH row
+    MERGE (c:City {id: row.city_id})
+    SET 
+        c.name = row.city_name,
+        c.latitude = toFloat(row.latitude),
+        c.longitude = toFloat(row.longitude),
+        c.postal_code = row.postal_code,
+        c.country_code = row.country_code
+} IN TRANSACTIONS;`
+
+#### Users
+`LOAD CSV WITH HEADERS FROM 'file:///users.csv' AS row
+CALL {
+    WITH row
+    // Maak de Hunter node aan
+    MERGE (h:Hunter {id: row.id})
+    SET 
+        h.first_name = row.first_name,
+        h.last_name = row.last_name,
+        h.mail = row.mail,
+        h.number = row.number,
+        h.street = row.street
+
+    // Verbind de hunter met de stad
+    WITH h, row
+    MATCH (c:City {id: row.city_city_id})
+    MERGE (h)-[:LIVES_IN]->(c)
+} IN TRANSACTIONS;`
+
+
+#### treasures
+`LOAD CSV WITH HEADERS FROM 'file:///treasures.csv' AS row
+CALL {
+    WITH row
+    MERGE (t:Treasure {id: row.id})
+    SET 
+        t.difficulty = toInteger(row.difficulty),
+        t.terrain = row.terrain
+
+    WITH t, row
+    MATCH (c:City {id: row.city_city_id})
+    MERGE (t)-[:LOCATED_IN]->(c)
+
+    WITH t, row
+    OPTIONAL MATCH (h:Hunter {id: row.owner_id})
+    MERGE (h)-[:OWNS]->(t)
+} IN TRANSACTIONS;`
+
+#### Found
+`LOAD CSV WITH HEADERS FROM 'file:///found.csv' AS row
+CALL {
+    WITH row
+    MATCH (h:Hunter {id: row.hunterId}), (t:Treasure {id: row.treasureId})
+    MERGE (h)-[:SEARCHED {duration: toInteger(row.durationInMinutes)}]->(t)
+} IN TRANSACTIONS;
+`
+
+### Queries
+
+#### Fast hunt
+##### Query
+`MATCH (h:Hunter)-[f:SEARCHED]->(t:Treasure)-[:LOCATED_IN]->(c:City)
+WHERE f.duration < 30
+WITH c, count(f) AS fastHunts, count(DISTINCT h) AS hunters
+RETURN c.name AS city, fastHunts, hunters
+ORDER BY fastHunts DESC
+LIMIT 10;`
+
+##### Uitkomst
+![FAST HUNT](images/neo4j/fast_hunts.jpg)
+
+#### Fellow Hunters
+##### Query
+`MATCH (h1:Hunter)
+CALL {
+    WITH h1
+    MATCH (h1)-[:SEARCHED]->(t:Treasure)<-[:SEARCHED]-(h2:Hunter)
+    WHERE id(h1) < id(h2)
+    RETURN h2, count(t) AS sharedTreasures
+} 
+RETURN h1.first_name + ' ' + h1.last_name AS hunter1,
+       h2.first_name + ' ' + h2.last_name AS hunter2,
+       sharedTreasures
+ORDER BY sharedTreasures DESC
+LIMIT 10;
+`
+
+##### Uitkomst
+![FELLOW HUNTER](images/neo4j/fellow_hunters.jpg)
+
+#### Connected cities
+##### Query
+`MATCH (h:Hunter)-[:LIVES_IN]->(c1:City),
+      (h)-[:SEARCHED]->(:Treasure)-[:LOCATED_IN]->(c2:City)
+WHERE c1 <> c2
+WITH c1, c2, count(DISTINCT h) AS connections
+RETURN c1.name AS fromCity, c2.name AS toCity, connections
+ORDER BY connections DESC
+LIMIT 10;
+`
+
+##### Uitkomst
+![CONNECTED CITIES](images/neo4j/connected_cities.jpg)
+
+
+#### Shortest Path
+##### Query
+`MATCH (start:Hunter), (end:Hunter)
+WHERE start.first_name + ' ' + start.last_name = 'Tod Larson'
+  AND end.first_name + ' ' + end.last_name = 'Sarah Gerard'
+MATCH p = shortestPath((start)-[*]-(end))
+RETURN p, length(p) AS numberOfNodes;
+`
+
+##### Uitkomst
+![SHORTEST PATH](images/neo4j/shortest_path.jpg)
+
+
+#### Treasure Recommendation
+##### Query
+`MATCH 
+  (sarah:Hunter {id:'008778be2ce04b96b31254584d038178'})-[:SEARCHED]->(t:Treasure)<-[:SEARCHED]-(other:Hunter)-[:SEARCHED]->(rec:Treasure)
+WHERE sarah <> other AND NOT (sarah)-[:SEARCHED]->(rec)
+RETURN rec.id AS recommendedTreasure, COUNT(DISTINCT other) AS score
+ORDER BY score DESC
+LIMIT 10;
+`
+
+##### Uitkomst
+| recommendedTreasure                         | score |
+|---------------------------------------------|:-----:|
+| "ede4577808584067ba4d97c052753d5b"         |   2   |
+| "16c0cc2c015b412fb765ecd24143380a"         |   1   |
+| "6a684ed90f924ddba47e1f4f8721b950"         |   1   |
+| "3bfd5d9666384c0fa7b4973f8e087f28"         |   1   |
+| "4e35f1cef60d44c08c48b9fc2c7315db"         |   1   |
+| "5703d3f1e52d444e930b5e7c1f34260c"         |   1   |
+| "3b85410a4f6a446b905c8a19df260933"         |   1   |
+| "9351cfb6af224462a11619764c516699"         |   1   |
+| "93e6e343bc9e448ebfab24e59191f398"         |   1   |
+| "043246135b004fbd968a0bf95d4c31d0"         |   1   |
+
+#### Treasure Recommendation 2
+##### Query
+`MATCH 
+  (sarah:Hunter {id:'008778be2ce04b96b31254584d038178'})-[:SEARCHED]->(t:Treasure)<-[:SEARCHED]-(other:Hunter)-[:SEARCHED]->(rec:Treasure)
+WHERE sarah <> other AND NOT (sarah)-[:SEARCHED]->(rec)
+RETURN rec.id AS recommendedTreasure, COUNT(DISTINCT other) AS score
+ORDER BY score DESC
+LIMIT 10;
+`
+
+##### Uitkomst
+| recommendedTreasure                         | difficulty | avgDuration | score |
+|---------------------------------------------|:----------:|-----------:|:-----:|
+| ede4577808584067ba4d97c052753d5b           |     2      |   366.33   |   2   |
+| 16c0cc2c015b412fb765ecd24143380a           |     2      |    27.50   |   1   |
+| 6a684ed90f924ddba47e1f4f8721b950           |     2      |    52.00   |   1   |
+| 3bfd5d9666384c0fa7b4973f8e087f28           |     3      |    65.50   |   1   |
+| 4e35f1cef60d44c08c48b9fc2c7315db           |     4      |    32.00   |   1   |
+| 5703d3f1e52d444e930b5e7c1f34260c           |     2      |    84.00   |   1   |
+| 3b85410a4f6a446b905c8a19df260933           |     3      |    70.00   |   1   |
+| 9351cfb6af224462a11619764c516699           |     2      |   107.00   |   1   |
+| 93e6e343bc9e448ebfab24e59191f398           |     4      |    29.00   |   1   |
+| 043246135b004fbd968a0bf95d4c31d0           |     2      |     5.00   |   1   |
