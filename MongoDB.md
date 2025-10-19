@@ -1,34 +1,68 @@
-# DP - MongoDB (minimal)
-- Local only, no Atlas.
-- Sharded cluster on 28xxx ports:
-  - config RS: 28001, 28002, 28003
-  - shard1 RS: 28101, 28102
-  - shard2 RS: 28201, 28202
-  - shard3 RS: 28301, 28302
-  - mongos: 28017
+# DP - MongoDB
 
-Steps
-1) Export nested JSON (SparkSQL):
-   - `spark-submit --packages org.postgresql:postgresql:42.7.7 scripts/export_treasures_min.py`
-   - Output: `mongo-min/export/treasures.json` (NDJSON)
+Prerequisites
+- Install MongoDB Server 8\.2 at `C:\Program Files\MongoDB\Server\8.2\bin`
+- Install MongoDB Database Tools 100 at `C:\Program Files\MongoDB\Tools\100\bin`
+- Docker postgres and jupiterserver running (for Spark export)
+- Run all commands from the project root (PyCharm built\-in terminal is fine).
+- Ensure ports are free: 28001\-28003, 28101\-28102, 28201\-28202, 28301\-28302, 28017\.
 
-2) Start cluster:
-   - `powershell -ExecutionPolicy Bypass -File scripts/setup_cluster_28.ps1`
+Architecture
+- Shards: 3 replica sets
+  - `sh1RS`: 28101, 28102
+  - `sh2RS`: 28201, 28202
+  - `sh3RS`: 28301, 28302
+- Config RS `cfgRS`: 28001, 28002, 28003
+- Router `mongos`: 28017
 
-3) Initialize sharding, import, and demo queries:
-   - `powershell -ExecutionPolicy Bypass -File scripts/mongo_import.ps1`
+Shard key and indexes
+- Shard key: `{"country.code": 1, "geoCell": 1, "_id": 1}`
+  - `country.code` routes by country.
+  - `geoCell` \= `floor(lat)_floor(lon)` narrows to a tile near the point.
+  - `_id` ensures unique ordering, balanced chunk splitting, and avoids jumbo chunks.
+- Indexes:
+  - `{location: "2dsphere"}`
+  - `{"country.code": 1, "geoCell": 1}`
 
-Shard key and chunks
-- Key: `{ "country.code": 1, "geoCell": 1, "_id": 1 }`
-- Rationale: location-driven queries route by country + coarse geo cell; `_id` ensures uniqueness and avoids jumbo chunks.
-- Chunk size set to 1 MB for more, smaller chunks.
+### Step 1 \- Export NDJSON with Spark
+- Open `S2_MongoDB_export.ipynb` and run all cells.
+- Verify output exists at `mongo-min\export\treasures.json`. (make sure to press 'reload from disk')
 
-Validate (run in `mongosh --port 28017`)
-- `sh.status()`
-- `use catchem; db.treasures.getShardDistribution()`
-- `use config; db.chunks.aggregate([{ $match: { ns: "catchem.treasures" } }, { $group: { _id: "$shard", chunks: { $sum: 1 } } }, { $sort: { chunks: -1 } }]).toArray()`
-- Targeted explain: `use catchem; db.treasures.find({ "country.code": "FR", geoCell: "48_2" }).limit(1).explain("executionStats")`
+### Step 2 \- Start cluster, init sharding, import, and run demos
+Paste this one\-liner in the terminal (project root):
 
-Troubleshooting
-- If elections aren’t done yet, wait 10–20s and retry.
-- If Spark can’t find the Postgres driver, ensure the `--packages` flag is present.
+```powershell
+$bin='C:\Program Files\MongoDB\Server\8.2\bin'; $tools='C:\Program Files\MongoDB\Tools\100\bin'; powershell -ExecutionPolicy Bypass -File 'mongoDb\start_all.ps1' -MongoBin $bin -ToolsBin $tools
+```
+
+# Run Queries
+- Write your queries in a Javascript file like demo_queries_min.js.
+then run in `mongosh` connected to `mongos` at port 28017:
+```powershell
+& 'C:\Program Files\MongoDB\Server\8.2\bin\mongosh.exe' --port 28017 '.\mongoDb\js\queries.js'
+```
+
+# Troubleshooting
+### Check router
+Test-NetConnection 127.0.0.1 -Port 28017
+
+### Tail mongos log
+Get-Content '.\mongo-min\logs\mongos.log' -Tail 120
+
+### Stop all and wipe working dir
+Get-Process mongos,mongod -ErrorAction SilentlyContinue | Stop-Process -Force
+Remove-Item -Recurse -Force '.\mongo-min'
+
+## Why this shard key works
+- Selectivity and routing: Most reads include a country and often a rough area; `country.code`+`geoCell` lets `mongos` route directly to a single shard for those queries.
+- Even distribution: Many countries and many cells produce high cardinality, distributing inserts and splits.
+- Write safety: `_id` completes the key to avoid jumbo chunks and ensures unique ordering.
+- Geo compatibility: `$near` uses the `2dsphere` index. If the query skips the shard key, `mongos` broadcasts, which is acceptable for small datasets and demo purposes. For targeted geo reads, add `country.code` and the matching `geoCell`.
+
+All scripts used
+- `mongoDb\setup_cluster_28.ps1` \- start 3 shard RS \+ config RS \+ `mongos`.
+- `mongoDb\mongo_import.ps1` \- init sharding, `mongoimport` from `mongo-min\export\treasures.json`, run demo queries.
+- `mongoDb\js\init_sharding_min.js` \- add shards, create indexes, shard the collection.
+- `mongoDb\js\demo_queries_min.js` \- sample queries and targeted `explain`.
+
+

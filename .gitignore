@@ -5,3 +5,5 @@
 copilot.data.migration.agent/
 /DockerSetup/*
 *Demo*
+/mongo-min/*
+!/mongo-min/
