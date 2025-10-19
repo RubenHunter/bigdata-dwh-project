@@ -1,10 +1,20 @@
+### Uitlezen data DB
+Voor alle data uit te lezen uit de databank en te importeren naar een csv bestand.
+Moet je de notebook: 'S1_neo4j_export.ipynb' uitvoeren.
+
 ### CSV laden in neo4j
 #### Constraints
+Eerst maken we constrainst aan voor de primairy keys.
+
 `CREATE CONSTRAINT hunter_id IF NOT EXISTS FOR (h:Hunter) REQUIRE h.id IS UNIQUE;
 CREATE CONSTRAINT treasure_id IF NOT EXISTS FOR (t:Treasure) REQUIRE t.id IS UNIQUE;
 CREATE CONSTRAINT city_id IF NOT EXISTS FOR (c:City) REQUIRE c.id IS UNIQUE;`
 
 #### Cities
+Hier laden we het csv bestand van alle cities in en zetten we alle tabellen correct.
+De 'CALL' zorgt ervoor dat de query in subquery's word vereeld en 'IN TRANSACTION' zodat deze in transacties gedaan worden.
+Dit doen we omdat als we heel het csv bestand uitlezen dit te groot is voor neo4j om in 1 keer uit te voeren.
+
 `
 LOAD CSV WITH HEADERS FROM 'file:///cities.csv' AS row
 CALL {
@@ -19,10 +29,13 @@ CALL {
 } IN TRANSACTIONS;`
 
 #### Users
+Hier laden we het csv bestand van alle users(hunters) in en zetten we alle tabellen correct.
+Er word ook een relatie aangemaakt ':LIVES IN'.
+We gebruiken hier ook 'CALL' en 'IN TRANSACTIONS' voor het zelfde probleem.
+
 `LOAD CSV WITH HEADERS FROM 'file:///users.csv' AS row
 CALL {
     WITH row
-    // Maak de Hunter node aan
     MERGE (h:Hunter {id: row.id})
     SET 
         h.first_name = row.first_name,
@@ -30,8 +43,6 @@ CALL {
         h.mail = row.mail,
         h.number = row.number,
         h.street = row.street
-
-    // Verbind de hunter met de stad
     WITH h, row
     MATCH (c:City {id: row.city_city_id})
     MERGE (h)-[:LIVES_IN]->(c)
@@ -39,6 +50,10 @@ CALL {
 
 
 #### treasures
+Hier laden we het csv bestand van alle treasures in en zetten we alle tabellen correct.
+De relatie ':LOCATED_IN' koppelt de treasures aan hun bijhorende city.
+We gebruiken hier ook 'CALL' en 'IN TRANSACTIONS' voor het zelfde probleem.
+
 `LOAD CSV WITH HEADERS FROM 'file:///treasures.csv' AS row
 CALL {
     WITH row
@@ -46,17 +61,19 @@ CALL {
     SET 
         t.difficulty = toInteger(row.difficulty),
         t.terrain = row.terrain
-
     WITH t, row
     MATCH (c:City {id: row.city_city_id})
     MERGE (t)-[:LOCATED_IN]->(c)
-
     WITH t, row
     OPTIONAL MATCH (h:Hunter {id: row.owner_id})
     MERGE (h)-[:OWNS]->(t)
 } IN TRANSACTIONS;`
 
 #### Found
+Hier laden we het csv bestand waar in staat hoeveel minuten een bepaalde user of hunter heeft gedaan over 1 treasure en zetten we alle tabellen correct.
+Ten slot word de laatste relate ':SEARCHED' hierin gemaakt, deze geeft weer welke hunter hoelang deed over het vinden van een treasure.
+We gebruiken hier ook 'CALL' en 'IN TRANSACTIONS' voor het zelfde probleem.
+
 `LOAD CSV WITH HEADERS FROM 'file:///found.csv' AS row
 CALL {
     WITH row
@@ -68,6 +85,8 @@ CALL {
 ### Queries
 
 #### Fast hunt
+Deze query zoekt alle “fast hunts” (hunts korter dan 30 minuten), telt per stad hoeveel er daarvan zijn en hoeveel unieke hunters daar wonen,
+en toont vervolgens de top 10 steden met de meeste snelle hunts.
 ##### Query
 `MATCH (h:Hunter)-[f:SEARCHED]->(t:Treasure)-[:LOCATED_IN]->(c:City)
 WHERE f.duration < 30
@@ -80,6 +99,8 @@ LIMIT 10;`
 ![FAST HUNT](images/neo4j/fast_hunts.jpg)
 
 #### Fellow Hunters
+Deze query vergelijkt telkens twee hunters en telt hoeveel treasures ze allebei gezocht hebben, 
+om zo de 10 meest op elkaar lijkende hunters te tonen op basis van gedeelde treasure hunts.
 ##### Query
 `MATCH (h1:Hunter)
 CALL {
@@ -99,6 +120,9 @@ LIMIT 10;
 ![FELLOW HUNTER](images/neo4j/fellow_hunters.jpg)
 
 #### Connected cities
+Deze query bekijkt naar welke andere steden hunters reizen om treasures te zoeken,
+telt per stadscombinatie hoeveel hunters die verbinding maken 
+en toont de 10 sterkst verbonden stedenparen op basis van dat aantal.
 ##### Query
 `MATCH (h:Hunter)-[:LIVES_IN]->(c1:City),
       (h)-[:SEARCHED]->(:Treasure)-[:LOCATED_IN]->(c2:City)
@@ -114,6 +138,8 @@ LIMIT 10;
 
 
 #### Shortest Path
+Deze query zoekt het kortste pad in de graph tussen de hunters Tod Larson en Sarah Gerard, 
+en geeft dat pad samen met het aantal relaties (stappen) dat hen met elkaar verbindt.
 ##### Query
 `MATCH (start:Hunter), (end:Hunter)
 WHERE start.first_name + ' ' + start.last_name = 'Tod Larson'
@@ -127,6 +153,9 @@ RETURN p, length(p) AS numberOfNodes;
 
 
 #### Treasure Recommendation
+Deze query zoekt treasures die andere hunters hebben gevonden die ook dezelfde treasures als Sarah Gerard hebben gezocht, 
+maar die Sarah zelf nog niet heeft gedaan, 
+en toont de top 10 aanbevolen treasures op basis van hoeveel van die gelijkaardige hunters ze hebben gezocht.
 ##### Query
 `MATCH 
   (sarah:Hunter {id:'008778be2ce04b96b31254584d038178'})-[:SEARCHED]->(t:Treasure)<-[:SEARCHED]-(other:Hunter)-[:SEARCHED]->(rec:Treasure)
@@ -137,20 +166,23 @@ LIMIT 10;
 `
 
 ##### Uitkomst
-| recommendedTreasure                         | score |
-|---------------------------------------------|:-----:|
-| "ede4577808584067ba4d97c052753d5b"         |   2   |
-| "16c0cc2c015b412fb765ecd24143380a"         |   1   |
-| "6a684ed90f924ddba47e1f4f8721b950"         |   1   |
-| "3bfd5d9666384c0fa7b4973f8e087f28"         |   1   |
-| "4e35f1cef60d44c08c48b9fc2c7315db"         |   1   |
-| "5703d3f1e52d444e930b5e7c1f34260c"         |   1   |
-| "3b85410a4f6a446b905c8a19df260933"         |   1   |
-| "9351cfb6af224462a11619764c516699"         |   1   |
-| "93e6e343bc9e448ebfab24e59191f398"         |   1   |
-| "043246135b004fbd968a0bf95d4c31d0"         |   1   |
+| recommendedTreasure                | score |
+|------------------------------------|:-----:|
+| "ede4577808584067ba4d97c052753d5b" |   2   |
+| "16c0cc2c015b412fb765ecd24143380a" |   1   |
+| "6a684ed90f924ddba47e1f4f8721b950" |   1   |
+| "3bfd5d9666384c0fa7b4973f8e087f28" |   1   |
+| "4e35f1cef60d44c08c48b9fc2c7315db" |   1   |
+| "5703d3f1e52d444e930b5e7c1f34260c" |   1   |
+| "3b85410a4f6a446b905c8a19df260933" |   1   |
+| "9351cfb6af224462a11619764c516699" |   1   |
+| "93e6e343bc9e448ebfab24e59191f398" |   1   |
+| "043246135b004fbd968a0bf95d4c31d0" |   1   |
 
 #### Treasure Recommendation 2
+Deze query bepaalt welke treasures aan Sarah Gerard kunnen worden aanbevolen door te kijken naar andere hunters die dezelfde treasures als zij hebben gezocht, 
+en toont de top 10 treasures die zij nog niet heeft gezocht, 
+gesorteerd op hoeveel van die hunters ze wel hebben gedaan.
 ##### Query
 `MATCH 
   (sarah:Hunter {id:'008778be2ce04b96b31254584d038178'})-[:SEARCHED]->(t:Treasure)<-[:SEARCHED]-(other:Hunter)-[:SEARCHED]->(rec:Treasure)
@@ -161,15 +193,15 @@ LIMIT 10;
 `
 
 ##### Uitkomst
-| recommendedTreasure                         | difficulty | avgDuration | score |
-|---------------------------------------------|:----------:|-----------:|:-----:|
-| ede4577808584067ba4d97c052753d5b           |     2      |   366.33   |   2   |
-| 16c0cc2c015b412fb765ecd24143380a           |     2      |    27.50   |   1   |
-| 6a684ed90f924ddba47e1f4f8721b950           |     2      |    52.00   |   1   |
-| 3bfd5d9666384c0fa7b4973f8e087f28           |     3      |    65.50   |   1   |
-| 4e35f1cef60d44c08c48b9fc2c7315db           |     4      |    32.00   |   1   |
-| 5703d3f1e52d444e930b5e7c1f34260c           |     2      |    84.00   |   1   |
-| 3b85410a4f6a446b905c8a19df260933           |     3      |    70.00   |   1   |
-| 9351cfb6af224462a11619764c516699           |     2      |   107.00   |   1   |
-| 93e6e343bc9e448ebfab24e59191f398           |     4      |    29.00   |   1   |
-| 043246135b004fbd968a0bf95d4c31d0           |     2      |     5.00   |   1   |
+| recommendedTreasure              | difficulty | avgDuration | score |
+|----------------------------------|:----------:|------------:|:-----:|
+| ede4577808584067ba4d97c052753d5b |     2      |      366.33 |   2   |
+| 16c0cc2c015b412fb765ecd24143380a |     2      |       27.50 |   1   |
+| 6a684ed90f924ddba47e1f4f8721b950 |     2      |       52.00 |   1   |
+| 3bfd5d9666384c0fa7b4973f8e087f28 |     3      |       65.50 |   1   |
+| 4e35f1cef60d44c08c48b9fc2c7315db |     4      |       32.00 |   1   |
+| 5703d3f1e52d444e930b5e7c1f34260c |     2      |       84.00 |   1   |
+| 3b85410a4f6a446b905c8a19df260933 |     3      |       70.00 |   1   |
+| 9351cfb6af224462a11619764c516699 |     2      |      107.00 |   1   |
+| 93e6e343bc9e448ebfab24e59191f398 |     4      |       29.00 |   1   |
+| 043246135b004fbd968a0bf95d4c31d0 |     2      |        5.00 |   1   |
