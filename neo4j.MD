@@ -184,11 +184,15 @@ Deze query bepaalt welke treasures aan Sarah Gerard kunnen worden aanbevolen doo
 en toont de top 10 treasures die zij nog niet heeft gezocht, 
 gesorteerd op hoeveel van die hunters ze wel hebben gedaan.
 ##### Query
-`MATCH 
-  (sarah:Hunter {id:'008778be2ce04b96b31254584d038178'})-[:SEARCHED]->(t:Treasure)<-[:SEARCHED]-(other:Hunter)-[:SEARCHED]->(rec:Treasure)
-WHERE sarah <> other AND NOT (sarah)-[:SEARCHED]->(rec)
-RETURN rec.id AS recommendedTreasure, COUNT(DISTINCT other) AS score
-ORDER BY score DESC
+`MATCH (sarah:Hunter {id:'008778be2ce04b96b31254584d038178'})-[:SEARCHED]->(t0:Treasure)
+WITH sarah, max(t0.difficulty) AS sarahMaxDiff
+MATCH (sarah)-[:SEARCHED]->(t:Treasure)<-[:SEARCHED]-(other:Hunter)-[s:SEARCHED]->(rec:Treasure)
+WHERE NOT (sarah)-[:SEARCHED]->(rec)
+  AND rec.difficulty >= sarahMaxDiff
+  AND rec.difficulty <= sarahMaxDiff + 1
+WITH rec, COUNT(DISTINCT other) AS score, avg(s.duration) AS avgDuration
+RETURN rec.id AS recommendedTreasure, rec.difficulty AS difficulty, avgDuration, score
+ORDER BY score DESC, avgDuration ASC
 LIMIT 10;
 `
 
