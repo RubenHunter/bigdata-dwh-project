@@ -36,10 +36,12 @@ $bin='C:\Program Files\MongoDB\Server\8.2\bin'; $tools='C:\Program Files\MongoDB
 ```
 
 # Run Queries
-- Write your queries in a Javascript file like demo_queries_min.js.
-then run in `mongosh` connected to `mongos` at port 28017:
 ```powershell
 & 'C:\Program Files\MongoDB\Server\8.2\bin\mongosh.exe' --port 28017 '.\mongoDb\js\queries.js'
+```
+- bewijs shard distribution
+```powershell
+& 'C:\Program Files\MongoDB\Server\8.2\bin\mongosh.exe' --port 28017 '.\mongoDb\js\shardkey_distribution.js'
 ```
 
 # Troubleshooting
@@ -52,6 +54,10 @@ Get-Content '.\mongo-min\logs\mongos.log' -Tail 120
 ### Stop all and wipe working dir
 Get-Process mongos,mongod -ErrorAction SilentlyContinue | Stop-Process -Force
 Remove-Item -Recurse -Force '.\mongo-min'
+- troubleshoot script (customizable)
+```powershell
+& 'C:\Program Files\MongoDB\Server\8.2\bin\mongosh.exe' --port 28017 '.\mongoDb\js\troubleshoot.js'
+```
 
 ## Why this shard key works
 - Selectivity and routing: Most reads include a country and often a rough area; `country.code`+`geoCell` lets `mongos` route directly to a single shard for those queries.

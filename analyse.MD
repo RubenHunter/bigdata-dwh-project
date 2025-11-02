@@ -77,7 +77,7 @@
 | dedicator        | Beheert een Cache (treasure.ownerId) | 1        |
 | scd_start        | SCD2 logic (job runtime)             | 2        |
 | scd_end          | SCD2 logic (default/end date)        | 2        |
-| current          | SCD2 logic (True/False)              | 2        |
+| md5              | hash                                 | 2        |
 
 ---
 
@@ -97,13 +97,17 @@
 
 ### FactTreasureFound
 
-| Column       | Source                                                      | SCD Type |
-|--------------|-------------------------------------------------------------|----------|
-| DateSurKey   | FK → DimDate.DateSurKey                                     | 1        |
-| RainSurKey   | FK → DimRain.RainSurKey                                     | 1        |
-| SeasonSurKey | FK → DimSeason.SeasonSurKey                                 | 1        |
-| Value        | Altijd waarde 1                                             | 1        |
-| CreatedAt    | Huidig tijdstip                                             | 1        |
-| md5          | Afgeleid: md5(concat(DateSurKey, RainSurKey, SeasonSurKey)) | 1        |
+| Column             | Source                                                             | SCD Type |
+|--------------------|--------------------------------------------------------------------|----------|
+| FactTreasureId     | PK                                                                 | 1        |
+| DateSurKey         | FK → DimDate.DateSurKey                                            | 1        |
+| RainSurKey         | FK → DimRain.RainSurKey                                            | 1        |
+| SeasonSurKey       | FK → DimSeason.SeasonSurKey                                        | 1        |
+| UserSurKey         | FK → DimUser.UserSurKey                                            | 1        |
+| TreasureTypeSurKey | FK → DimTreasureType.TreasureTypeSurKey                            | 1        |
+| DurationMinutes    | Verchil tussen treasure_log.session_start en treasure_log.log_time | 1        |
+| Value              | Altijd waarde 1                                                    | 1        |
+| CreatedAt          | Huidig tijdstip                                                    | 1        |
+| md5                | Afgeleid: md5(concat(DateSurKey, RainSurKey, SeasonSurKey))        | 1        |
 
 ---
