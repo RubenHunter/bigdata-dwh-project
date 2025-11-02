@@ -3,6 +3,8 @@ Voor alle data uit te lezen uit de databank en te importeren naar een csv bestan
 Moet je de notebook: 'S1_neo4j_export.ipynb' uitvoeren.
 
 ### CSV laden in neo4j
+Verplaats (en hernoem) de uitgelezen bestanden uit de folder output en verplaats deze naar in de import file van je neo4j project.
+
 #### Constraints
 Eerst maken we constrainst aan voor de primairy keys.
 
@@ -199,13 +201,13 @@ LIMIT 10;
 ##### Uitkomst
 | recommendedTreasure              | difficulty | avgDuration | score |
 |----------------------------------|:----------:|------------:|:-----:|
-| ede4577808584067ba4d97c052753d5b |     2      |      366.33 |   2   |
-| 16c0cc2c015b412fb765ecd24143380a |     2      |       27.50 |   1   |
-| 6a684ed90f924ddba47e1f4f8721b950 |     2      |       52.00 |   1   |
-| 3bfd5d9666384c0fa7b4973f8e087f28 |     3      |       65.50 |   1   |
-| 4e35f1cef60d44c08c48b9fc2c7315db |     4      |       32.00 |   1   |
-| 5703d3f1e52d444e930b5e7c1f34260c |     2      |       84.00 |   1   |
-| 3b85410a4f6a446b905c8a19df260933 |     3      |       70.00 |   1   |
-| 9351cfb6af224462a11619764c516699 |     2      |      107.00 |   1   |
-| 93e6e343bc9e448ebfab24e59191f398 |     4      |       29.00 |   1   |
-| 043246135b004fbd968a0bf95d4c31d0 |     2      |        5.00 |   1   |
+| 110cab28207e47b4b77d3e804fd19189 |     4      |         1.0 |   1   |
+| 48d46cde8d5a4b3c9bfd246c32a1180a |     3      |         1.0 |   1   |
+| 9b0d0b412a18445d8941219afe94f558 |     4      |        1.50 |   1   |
+| c3abfee04df8408196e3863726cc39ae |     3      |        4.00 |   1   |
+| ab44b1ab99e747d68a841d149896179e |     4      |        5.00 |   1   |
+| ef5abd41cc62497eb95e8e026d449f65 |     4      |       11.00 |   1   |
+| b9ba7ddc3644402aaf1be68180c4a1e3 |     3      |       17.00 |   1   |
+| aab0235e291c4d4eaadc1c47f2839b71 |     4      |       22.00 |   1   |
+| 4cc66e7ea1b04342a4af2e4d832d0981 |     3      |       25.00 |   1   |
+| a09873f973924fa9be14323c351ff664 |     4      |       28.00 |   1   |
